@@ -1,0 +1,12 @@
+# Needed to run the official tests (python model_pulp.py T1 1 0)
+pulp>=2.7          # main version; PuLP 4.x uses HiGHS, PuLP 2.x uses its bundled CBC -- both work
+highspy>=1.7       # the HiGHS solver (used by PuLP 4 and by the Pyomo version)
+
+# Needed for the second version (python model_pyomo.py T1 1 0)
+pyomo>=6.6
+
+# Needed only for the notebooks (tables and charts)
+pandas>=1.5
+matplotlib>=3.6
+jupyter
+nbformat           # only for notebooks/build_notebooks.py

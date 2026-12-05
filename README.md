@@ -14,6 +14,8 @@ It is written in Python, in two independent versions that give the same objectiv
 ## Setup
 
 ```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows (on macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
 ```
 
@@ -126,3 +128,7 @@ DELAY = Σ max(0, end slot − D) over the scheduled surgeries. This matches the
 | `plotting.py` | Tables and schedule charts for the notebooks |
 | `instances/T1.txt` | The official test case |
 | `notebooks/` | The two scenario notebooks and their builder |
+| `report/Formulation.pdf` | Updated formulation, with the changes since Milestone 1 highlighted (source: `.tex` next to it) |
+| `report/Results.pdf` | Pair line, filled Section 5 T1 table, the four reports and the discussion (source: `.tex` next to it) |
+
+To rebuild the PDFs, run `pdflatex Formulation.tex` and `pdflatex Results.tex` twice inside `report/`.

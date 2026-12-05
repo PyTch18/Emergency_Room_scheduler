@@ -1,0 +1,287 @@
+% Results.pdf -- Milestone 2 results: Section 5 table for T1, the four printed reports,
+% how we checked the model, and the discussion of our extra scenarios (from the notebooks).
+% Build:  pdflatex Results.tex   (run it twice so the references settle)
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{head}{HTML}{1F3B5A}
+\definecolor{teal}{HTML}{2A7F80}
+\definecolor{tablehead}{HTML}{DCE6F2}
+\definecolor{pairfill}{HTML}{FFF4B3}
+\definecolor{pairrule}{HTML}{C9A400}
+\definecolor{codebg}{HTML}{F3F3F3}
+% Slot colours for the small schedule grids.
+\definecolor{busy}{HTML}{BFD8EE}
+\definecolor{rest}{HTML}{EFEFEF}
+\definecolor{late}{HTML}{F6C9C2}
+\definecolor{past}{HTML}{BDBDBD}
+
+\titleformat{\section}{\Large\bfseries\color{head}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{head}}{\thesubsection}{0.5em}{}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{NETW904 \textbar{} Optimization}
+\rhead{Milestone 2 -- Results}
+\cfoot{\thepage}
+
+% One printed report, shown exactly as the program prints it.
+\newcommand{\report}[1]{\colorbox{codebg}{\parbox{0.45\linewidth}{\ttfamily\small #1}}}
+% Cells of the schedule grids.
+\newcommand{\B}[1]{\cellcolor{busy}#1}
+\newcommand{\R}{\cellcolor{rest}\color{gray}rest}
+\newcommand{\Lt}[1]{\cellcolor{late}#1}
+\newcommand{\Pa}[1]{\cellcolor{past}#1}
+
+\begin{document}
+\sloppy
+
+{\color{teal}\small GERMAN UNIVERSITY IN CAIRO \hfill NETW904}\\[0.6em]
+{\LARGE\bfseries\color{head} Smart Operating Room Scheduler}\\[0.3em]
+{\large Milestone 2: Results and Discussion}\\[0.5em]
+Instructor: Dr.\ Sarah Azzam \hfill December 2026\\
+Team: Abdelrahman Elabyad (58-4464), Amr Azouz (58-21006)
+
+\vspace{0.8em}
+\noindent\fcolorbox{pairrule}{pairfill}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\centering
+\Large\bfseries Pair: P then N}}
+
+\vspace{0.3em}
+$w_1$ weights objective P (maximize priority) and $w_2$ weights objective N (maximize completed surgeries).
+They are combined by a weighted sum, $Z = w_1 \cdot \text{PRIORITY} + w_2 \cdot \text{COMPLETED}$
+(see Formulation.pdf, Section 8).
+
+%--------------------------------------------------------------------------
+\section{Solution method and implementation}
+
+\begin{itemize}\setlength\itemsep{0.15em}
+  \item \textbf{Model type.} A binary integer linear program (BILP) with variables $X_{ij}$ (surgery $i$
+        occupies slot $j$) and $Y_{ij}$ (surgery $i$ starts in slot $j$), objective $Z$ and constraints
+        C1--C7, C9, C10 from Formulation.pdf. For $N$ surgeries it has $2\cdot 5\cdot N$ binary variables
+        (30 for T1).
+  \item \textbf{Language and solver.} The model is written in \textbf{Python}. The submitted file is
+        \texttt{model\_pulp.py}, built with PuLP and solved by the \textbf{HiGHS} MILP solver
+        (branch-and-bound with LP relaxations; PuLP falls back to CBC if HiGHS is not installed).
+        A second, independent version, \texttt{model\_pyomo.py} (Pyomo + HiGHS), was written only to cross-check the first.
+  \item \textbf{Interface.} Like the brief's \texttt{run\_model('T1', 1, 0)}, the program takes the instance ID and
+        the two weights, reads \texttt{instances/<ID>.txt}, and prints the required report. Defaults are T1, 1, 0.
+        Any other test case runs without editing the code:
+\end{itemize}
+\begin{center}
+\colorbox{codebg}{\parbox{0.8\linewidth}{\ttfamily\small
+python model\_pulp.py T1 1 0\\
+python model\_pulp.py T1 0.8 0.2\\
+python model\_pulp.py T2 0.2 0.8 \quad\# any other test file, no edits}}
+\end{center}
+\begin{itemize}\setlength\itemsep{0.15em}
+  \item \textbf{Reported values.} PRIORITY, COMPLETED, DELAY and Z are recomputed from the chosen start slots,
+        so solver round-off such as 7.9999 never appears in the report. STATUS is \texttt{optimal} when the solver
+        proves optimality, otherwise \texttt{other}.
+  \item \textbf{Official runs.} The four official runs use the model exactly as formulated: two objectives
+        and no extra tie-breaking rule.
+\end{itemize}
+
+%--------------------------------------------------------------------------
+\section{Official test case T1}
+
+\begin{center}
+\begin{tabular}{cccccc}
+\toprule
+\rowcolor{tablehead} Surgery & d (slots) & D (deadline) & w (priority) & r (ready) & f (fixed, 0 = none)\\
+\midrule
+A & 2 & 2 & 5 & 2 & 0\\
+B & 1 & 1 & 1 & 2 & 0\\
+C & 1 & 5 & 2 & 1 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection*{T1 result}
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{\begin{tabular}{l|c|c|c|c}
+\hline
+\rowcolor{tablehead}\textbf{Item} & \textbf{Run 1} & \textbf{Run 2} & \textbf{Run 3} & \textbf{Run 4}\\
+\rowcolor{tablehead} & (w1=1, w2=0) & (w1=0, w2=1) & (w1=0.8, w2=0.2) & (w1=0.2, w2=0.8)\\
+\hline
+Start slot of A (0 = not scheduled) & 3 & 4 & 2 & 3\\
+Start slot of B (0 = not scheduled) & 5 & 3 & 5 & 5\\
+Start slot of C (0 = not scheduled) & 1 & 1 & 1 & 1\\
+PRIORITY (P) & 8 & 8 & 8 & 8\\
+COMPLETED (N) & 3 & 3 & 3 & 3\\
+DELAY (D) & 6 & 5 & 5 & 6\\
+Z (value of the tested objective) & 8 & 3 & 7 & 4\\
+Solver status (optimal/other) & optimal & optimal & optimal & optimal\\
+\hline
+\end{tabular}}
+\end{center}
+Values copied from the four printed reports of \texttt{model\_pulp.py} below. Check of Z:
+Run 1: $1\cdot8+0\cdot3=8$; Run 2: $0\cdot8+1\cdot3=3$; Run 3: $0.8\cdot8+0.2\cdot3=7$; Run 4: $0.2\cdot8+0.8\cdot3=4$.
+
+\subsection*{The four printed reports}
+\begin{center}
+\report{INSTANCE: T1\\STATUS: optimal\\WEIGHTS: w1=1, w2=0\\PRIORITY: 8\\COMPLETED: 3\\DELAY: 6\\Z: 8\\
+SURGERY A: start=3\\SURGERY B: start=5\\SURGERY C: start=1}\hfill
+\report{INSTANCE: T1\\STATUS: optimal\\WEIGHTS: w1=0, w2=1\\PRIORITY: 8\\COMPLETED: 3\\DELAY: 5\\Z: 3\\
+SURGERY A: start=4\\SURGERY B: start=3\\SURGERY C: start=1}\\[0.6em]
+\report{INSTANCE: T1\\STATUS: optimal\\WEIGHTS: w1=0.8, w2=0.2\\PRIORITY: 8\\COMPLETED: 3\\DELAY: 5\\Z: 7\\
+SURGERY A: start=2\\SURGERY B: start=5\\SURGERY C: start=1}\hfill
+\report{INSTANCE: T1\\STATUS: optimal\\WEIGHTS: w1=0.2, w2=0.8\\PRIORITY: 8\\COMPLETED: 3\\DELAY: 6\\Z: 4\\
+SURGERY A: start=3\\SURGERY B: start=5\\SURGERY C: start=1}
+\end{center}
+
+\subsection*{The four schedules}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{l|ccccc|c}
+\hline
+Slot & 1 (07--09) & 2 (09--11) & 3 (11--13) & 4 (13--15) & 5 (15--17) & DELAY\\
+\hline
+Run 1, Run 4 & \B{C} & \R & \Lt{A} & \Lt{A} & \Lt{B} & $2+4+0=6$\\
+Run 2        & \B{C} & \R & \Lt{B} & \Lt{A} & \Lt{A} & $3+2+0=5$\\
+Run 3        & \B{C} & \Lt{A} & \Lt{A} & \R & \Lt{B} & $1+4+0=5$\\
+\hline
+\end{tabular}\\[0.3em]
+{\small Blue = on time, red = finishes after its deadline, grey = rest slot.}
+\end{center}
+
+%--------------------------------------------------------------------------
+\section{How we checked the results}
+
+\begin{itemize}\setlength\itemsep{0.15em}
+  \item \textbf{Optimality by hand.} A, B and C need $2+1+1=4$ busy slots, which is the most the fatigue rule allows
+        in 5 slots. All three fit, so the best possible values are $P=5+1+2=8$ and $N=3$ for \emph{any} weights.
+        Every run reaches both, so every run is optimal, which matches the solver's status.
+  \item \textbf{Independent constraint checker.} Every schedule is re-checked by a separate function that verifies
+        readiness, duration, single room, fatigue, fixed starts and the end of the day without using the solver.
+  \item \textbf{Brute force.} \texttt{check\_models.py} compares both model versions with a brute-force search over
+        every possible schedule, on 60 random days and on edge cases (empty day, a surgery longer than the day,
+        fixed start before readiness, two clashing fixed surgeries, decimal priorities, 10 requests).
+        Result: \textbf{276/276 runs passed}.
+  \item \textbf{Second implementation.} The Pyomo version gives the same Z, P, N and status in all four runs.
+        In Runs 1 and 3 it returns a different, equally good schedule (A~4, B~3, C~1, DELAY~5), which is expected
+        because DELAY is not in the objective (next section).
+\end{itemize}
+
+%--------------------------------------------------------------------------
+\section{Discussion of the T1 results}
+
+\begin{itemize}\setlength\itemsep{0.2em}
+  \item \textbf{The weights do not change the schedule's quality on T1.} Because all three surgeries fit, the schedule
+        that maximizes P is also the one that maximizes N. There is no conflict between our two objectives here,
+        so all four runs reach P~=~8 and N~=~3, and only Z changes, because it is a different weighted sum each time.
+  \item \textbf{The fatigue rule is the binding constraint.} Four busy slots out of five is the daily maximum, so one of
+        slots 2, 3 or 4 must be a rest slot. (Slot 1 or 5 can't be the rest slot either: that would leave four
+        busy slots in a row.)
+  \item \textbf{Why DELAY differs from the brief's sample (6 vs 4 in Run 1).} DELAY is reported but is not one of our
+        two objectives. Many schedules reach the best Z, and the solver may return any of them, so the start slots and
+        DELAY can differ between runs, between PuLP and Pyomo, and from the sample report, while P, N and Z are the
+        same. The sample schedule (C~1, B~2, A~4--5, DELAY~4) is one of these tied optimal schedules. When we
+        switch on our optional lateness tie-break (used only in the extra scenarios, never in the official
+        runs), the model returns exactly that schedule in all four runs. DELAY~4 is the smallest possible on T1:
+        A and B both have early deadlines but are only ready from slot~2, so at least one of them is late.
+  \item \textbf{Deadlines are soft by design.} With hard deadlines (our Milestone~1 C8), B ($D=1$, but ready only in slot 2)
+        could never be scheduled, and A ($D=2$, $d=2$, ready in slot 2) could not finish by slot~2 either. Only C would be done
+        (P~=~2). The brief's sample shows A and B being scheduled late, which is why we removed C8 and measure lateness as
+        DELAY instead.
+\end{itemize}
+
+%--------------------------------------------------------------------------
+\section{Extra test scenarios}
+
+These scenarios come from our two notebooks (\texttt{notebooks/01\_scenarios\_pulp.ipynb} and
+\texttt{02\_scenarios\_pyomo.ipynb}). PuLP and Pyomo gave the same results in all of them. To focus on
+priority, the extra scenarios use $w_1=5$, $w_2=1$: at most 4 surgeries fit in a day, so N can change Z by at most 3,
+while one point of priority is worth 5. Priority therefore always wins, and N only breaks ties. We also switch on the
+lateness tie-break, so that among schedules with the best Z the least-late one is shown. This changes neither Z, P nor N.
+
+\subsection{The Milestone 1 example}
+The four-surgery example from our Milestone 1 report (S2 fixed at slot 3) gives \textbf{exactly the schedule in that report}:
+S1 in slots 1--2, S2 in slot 3, rest in slot 4, S3 in slot 5, S4 postponed (P~=~12, N~=~3, DELAY~=~0).
+The rule changes since Milestone 1 (soft deadlines, optional fixed surgeries) do not change this answer.
+
+\subsection{Busy days: more requests than one room can handle}
+Random busy days with a fixed seed (so everyone gets the same days):
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{\begin{tabular}{c|cccccccc}
+\hline
+\rowcolor{tablehead} Requests & Completed & Postponed & Busy slots & PRIORITY & Priority requested & DELAY & Z & Status\\
+\hline
+6  & 3 & 3 & 3 & 11 & 23 & 0 & 58 & optimal\\
+8  & 4 & 4 & 4 & 17 & 27 & 1 & 89 & optimal\\
+10 & 4 & 6 & 4 & 16 & 35 & 0 & 84 & optimal\\
+12 & 4 & 8 & 4 & 16 & 35 & 1 & 84 & optimal\\
+\hline
+\end{tabular}}
+\end{center}
+\begin{itemize}\setlength\itemsep{0.2em}
+  \item \textbf{Capacity is fixed at 4 surgery-slots a day.} From 8 requests on, the room is full: COMPLETED stops at 4 and
+        every extra request is postponed. The 6-request day uses only 3 slots: three of its requests are 3-slot cases
+        that, given their readiness (and one fixed start), could only run in slots 2--4 and would block the rest of the day
+        (P~=~5 at best). Three one-slot cases give P~=~11 instead.
+  \item \textbf{Priority per slot matters, not priority alone.} On the 12-request day, the only priority-5 case (S11) is
+        \emph{postponed}. It needs 2 slots, so doing it leaves room for at most two other one-slot cases ($5+4+4=13$),
+        while four one-slot priority-4 cases give 16. The model makes this trade-off automatically.
+  \item \textbf{Solve time stays small.} Every busy day solved to proven optimality in about 25--65~ms
+        (PuLP and Pyomo). The model has only 10 binary variables per surgery, so size is not a practical concern
+        for one room and one day.
+\end{itemize}
+
+\subsection{Emergency arrival}
+A day of six planned surgeries, then an emergency arrives: priority 5, one slot, ready at 11:00 (slot 3), deadline slot 3.
+Case (a): the emergency is known before the day starts, so the whole day is re-planned.
+Case (b): it becomes known at 11:00; what started in slots 1--2 is locked and nothing new may start before slot 3.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\resizebox{\linewidth}{!}{\begin{tabular}{l|ccccc|ccc}
+\hline
+\rowcolor{tablehead} Case & 1 & 2 & 3 & 4 & 5 & P & N & DELAY\\
+\hline
+Original plan (no emergency) & \B{Append} & \B{Biopsy} & \R & \B{Cardiac} & \B{Hernia} & 12 & 4 & 0\\
+(a) Known before the day     & \B{Append} & \R & \B{EMERG} & \B{Cardiac} & \B{Hernia} & 15 & 4 & 0\\
+(b) Known at 11:00           & \Pa{Append} & \Pa{Biopsy} & \R & \B{Cardiac} & \Lt{EMERG} & 15 & 4 & 2\\
+\hline
+\end{tabular}}\\[0.3em]
+{\small Cardiac is fixed at slot 4. Dark grey = already done at 11:00 (locked). Hip and Cataract are postponed in all three cases.}
+\end{center}
+\begin{itemize}\setlength\itemsep{0.2em}
+  \item \textbf{(a)} The emergency goes into slot 3, on time. To make room, the priority-2 biopsy is postponed, and the
+        fixed cardiac case and the hernia stay.
+  \item \textbf{(b)} Slots 1--2 are already used. Since slot 4 is taken by the fixed cardiac case, using slot 3 as well would
+        make slots 1--4 four busy slots in a row, which the fatigue rule forbids. The emergency therefore moves to slot 5 (15:00),
+        \textbf{2 slots late}, and the hernia is postponed instead.
+  \item The model \emph{could} have done the emergency on time in (b) by postponing the cardiac case, but that gives a lower total
+        priority (13 instead of 15). With the pair P then N and soft deadlines, keeping two important cases beats doing one of them on
+        time. Knowing about the emergency earlier clearly helps: the same day ends with DELAY 0 instead of 2.
+\end{itemize}
+
+%--------------------------------------------------------------------------
+\section{Conclusions and limitations}
+
+\begin{itemize}\setlength\itemsep{0.2em}
+  \item The scheduler finds proven-optimal schedules for T1 in all four weight settings (P~=~8, N~=~3, Z~=~8, 3, 7, 4) and runs
+        any other test case by ID without code changes. Its results match a brute-force search on 276 test runs.
+  \item The fatigue rule (at most 4 busy slots a day) is the main capacity limit, and the weighted sum decides who is postponed.
+        When priority comes first, long high-priority cases can lose to several shorter cases with a higher total.
+  \item \textbf{Limitation of the pair P then N:} lateness is not optimized, so (i) tied schedules can have very different DELAY,
+        and (ii) an emergency may be scheduled late if that keeps more total priority. If on-time emergencies were required, we would
+        use the pair P then D, or add a hard deadline only for priority-5 cases.
+  \item \textbf{Limitation of the weighted sum:} the result depends on the scale of the two objectives (priorities up to 5 against counts
+        up to 4). With weights such as (0.8, 0.2), priority dominates in practice. Also, because the model is an integer program,
+        some Pareto-optimal schedules (the unsupported ones) cannot be found by any choice of weights.
+\end{itemize}
+
+\end{document}

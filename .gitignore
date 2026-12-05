@@ -3,3 +3,10 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 venv/
+# LaTeX build leftovers (we only keep the .tex sources and the final PDFs)
+report/*.aux
+report/*.log
+report/*.out
+report/*.synctex.gz
+report/*.fdb_latexmk
+report/*.fls

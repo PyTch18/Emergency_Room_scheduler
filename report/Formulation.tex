@@ -1,0 +1,364 @@
+% Formulation.pdf -- Milestone 2 version of our Milestone 1 formulation.
+% Everything that changed since Milestone 1 sits in a yellow box marked "UPDATED", "NEW" or "REMOVED".
+% Build:  pdflatex Formulation.tex   (run it twice so the references settle)
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{head}{HTML}{1F3B5A}
+\definecolor{teal}{HTML}{2A7F80}
+\definecolor{hlfill}{HTML}{FFF4B3}
+\definecolor{hlrule}{HTML}{C9A400}
+\definecolor{oldgray}{HTML}{7A7A7A}
+
+\titleformat{\section}{\Large\bfseries\color{head}}{\thesection.}{0.5em}{}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{NETW904 \textbar{} Optimization}
+\rhead{Milestone 2 -- Formulation (updated)}
+\cfoot{\thepage}
+
+% A yellow box for every part that changed since Milestone 1.
+\newcommand{\changed}[2]{%
+  \par\noindent\fcolorbox{hlrule}{hlfill}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{%
+    \textbf{\color{hlrule!70!black}#1}\enspace #2}}\par}
+% A small inline tag, e.g. next to a table row.
+\newcommand{\chg}[1]{\colorbox{hlfill}{\footnotesize\bfseries #1}}
+% How the Milestone 1 version looked (shown in grey for comparison).
+\newcommand{\old}[1]{{\color{oldgray}\small Milestone 1 version: #1}}
+\newcommand{\cons}[1]{\textbf{\color{teal}#1}}
+
+\begin{document}
+
+{\color{teal}\small GERMAN UNIVERSITY IN CAIRO \hfill NETW904}\\[0.6em]
+{\LARGE\bfseries\color{head} Smart Operating Room Scheduler}\\[0.3em]
+{\large Milestone 2: Updated Mathematical Formulation}\\[0.5em]
+Instructor: Dr.\ Sarah Azzam \hfill December 2026\\
+Team: Abdelrahman Elabyad (58-4464), Amr Azouz (58-21006)
+
+\vspace{0.6em}
+\changed{How to read this document.}{This is our full formulation from Milestone 1 with the
+changes we made for Milestone 2. Every part that is different from the Milestone 1 submission is
+\textbf{highlighted in a yellow box like this one} and tagged \chg{UPDATED}, \chg{NEW} or
+\chg{REMOVED}. Everything without a highlight is unchanged. A summary of all changes is given in
+Section~\ref{sec:summary}.}
+
+%--------------------------------------------------------------------------
+\section{Problem description and assumptions}
+
+The scheduler selects surgeries from a list of requests and allocates them to a single operating room
+over five two-hour slots. The goal is to maximize both the total priority and the number of completed
+surgeries while respecting operational requirements.
+
+\begin{center}
+\begin{tabular}{c|ccccc}
+\toprule
+Slot $j$ & 1 & 2 & 3 & 4 & 5\\
+Time & 07--09 & 09--11 & 11--13 & 13--15 & 15--17\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Model assumptions:}
+\begin{itemize}\setlength\itemsep{0.1em}
+  \item One operating room and one surgical team; no two surgeries share a slot.
+  \item Durations are integer numbers of slots; a surgery occupies $d_i$ consecutive slots, starting no
+        earlier than its readiness slot $r_i$, and must finish inside the day.
+  \item Each surgery is scheduled at most once; any surgery may be left unscheduled (postponed).
+  \item Surgeon fatigue: at most 3 busy slots in any 4 consecutive slots.
+\end{itemize}
+\changed{UPDATED assumptions.}{%
+\begin{itemize}\setlength\itemsep{0.1em}
+  \item \textbf{Deadlines are soft.} A surgery may finish after its deadline $D_i$; the lateness is
+        measured and reported as DELAY (Section~\ref{sec:measures}). In Milestone 1, deadlines were hard
+        completion limits.
+  \item \textbf{Fixed surgeries may be postponed.} If a surgery has a fixed start $f_i>0$ \emph{and} it is
+        scheduled, it must start at slot $f_i$; it may also be left unscheduled. In Milestone 1, fixed
+        cases had to be performed.
+\end{itemize}
+Both changes follow the fixed settings of the Milestone 2 deliverables brief (Section 2 of the brief).}
+
+%--------------------------------------------------------------------------
+\section{Indices and input parameters}
+
+\begin{center}
+\begin{tabular}{>{$}l<{$} p{12.2cm}}
+\toprule
+\text{Symbol} & Definition\\
+\midrule
+i = 1,\dots,N & Surgery index; $N$ is the number of requests.\\
+j = 1,\dots,T & Time-slot index; $T=5$.\\
+d_i & Required duration of surgery $i$ in slots, $d_i \ge 1$ (column \texttt{d} of the test file).\\
+D_i & Deadline: the slot by which surgery $i$ should ideally finish (column \texttt{D}).
+      \chg{UPDATED} now a \emph{soft} target, not a hard limit.\\
+p_i & Priority of surgery $i$, e.g.\ $5$ = life-threatening, $1$ = optional (column \texttt{w}).\\
+r_i & Earliest readiness slot (column \texttt{r}).\\
+f_i & Fixed starting slot (column \texttt{f}). \chg{UPDATED} $f_i=0$ means ``no fixed start''.\\
+b_i & Fixed-start flag. \chg{UPDATED} derived from the file: $b_i = 1$ if $f_i>0$, otherwise $0$.\\
+R_{ij} & Binary readiness matrix (Section~\ref{sec:matrices}).\\
+S_{ij} & Binary fixed-start matrix (Section~\ref{sec:matrices}).\\
+\delta_{ij} & \chg{NEW} Lateness matrix: slots late if surgery $i$ starts in slot $j$ (Section~\ref{sec:matrices}).\\
+w_1, w_2 & \chg{NEW} Weights of objective 1 (priority) and objective 2 (completed surgeries), $w_1,w_2\ge 0$.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\changed{UPDATED input format.}{Each test case is a plain text file \texttt{instances/<ID>.txt}.
+The header row is \texttt{d D w r f}; every following row starts with the surgery name. In Milestone 1 we
+used a separate flag $b_i$ and left $f_i$ empty for flexible surgeries; the file now uses $f_i=0$ for
+``no fixed start'', so $b_i$ is computed from $f_i$. The official test case T1 is:
+\begin{center}
+\begin{tabular}{c|ccccc}
+\toprule
+Surgery & $d_i$ & $D_i$ & $p_i$ (w) & $r_i$ & $f_i$\\
+\midrule
+A & 2 & 2 & 5 & 2 & 0\\
+B & 1 & 1 & 1 & 2 & 0\\
+C & 1 & 5 & 2 & 1 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}}
+
+%--------------------------------------------------------------------------
+\section{Example input: four surgeries (from Milestone 1)}
+
+\begin{center}
+\begin{tabular}{c|cccccc}
+\toprule
+Surgery & $d_i$ & $D_i$ & $p_i$ & $r_i$ & $b_i$ & $f_i$\\
+\midrule
+1 & 2 & 3 & 5 & 1 & 0 & 0\\
+2 & 1 & 3 & 4 & 2 & 1 & 3\\
+3 & 1 & 5 & 3 & 3 & 0 & 0\\
+4 & 1 & 5 & 1 & 2 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+Surgery 2 is fixed at slot 3. The other surgeries may start at any feasible slot. These are illustrative
+input data, not clinical recommendations.
+
+%--------------------------------------------------------------------------
+\section{Input matrices}\label{sec:matrices}
+
+All matrices have $N$ rows (surgeries) and $T$ columns (time slots). They are computed before
+optimization and cannot be changed by the solver.
+
+\textbf{Readiness matrix $R$}
+\[
+R_{ij}=\begin{cases}1 & j\ge r_i\\ 0 & j<r_i\end{cases}
+\qquad
+R=\begin{bmatrix}1&1&1&1&1\\0&1&1&1&1\\0&0&1&1&1\\0&1&1&1&1\end{bmatrix}
+\]
+Once a patient becomes ready, the remaining entries in its row stay equal to 1.
+
+\textbf{Fixed-start matrix $S$}
+\[
+S_{ij}=\begin{cases}1 & b_i=1 \text{ and } j=f_i\\ 0 & \text{otherwise}\end{cases}
+\qquad
+S=\begin{bmatrix}0&0&0&0&0\\0&0&1&0&0\\0&0&0&0&0\\0&0&0&0&0\end{bmatrix}
+\]
+An all-zero row represents a flexible surgery; here $S_{23}=1$.
+
+\changed{NEW: lateness matrix $\delta$.}{%
+$\delta_{ij}$ is the number of slots by which surgery $i$ finishes after its deadline if it starts in
+slot $j$ (it then ends in slot $j+d_i-1$):
+\[
+\delta_{ij}=\max\bigl(0,\; j+d_i-1-D_i\bigr)
+\qquad
+\delta=\begin{bmatrix}0&0&1&2&-\\0&0&0&1&2\\0&0&0&0&0\\0&0&0&0&0\end{bmatrix}
+\]
+``$-$'' marks a start that C9 forbids anyway (surgery 1 cannot start in slot 5).
+$\delta$ is a known parameter, so DELAY below stays linear in the decision variables.
+For T1: $\delta_A=(0,1,2,3,-)$, $\delta_B=(0,1,2,3,4)$, $\delta_C=(0,0,0,0,0)$.}
+
+%--------------------------------------------------------------------------
+\section{Decision variables}
+
+\textbf{Allocation matrix $X$}
+\[
+X_{ij}=\begin{cases}1 & \text{surgery } i \text{ occupies slot } j\\ 0 & \text{otherwise}\end{cases}
+\qquad
+X=\begin{bmatrix}1&1&0&0&0\\0&0&1&0&0\\0&0&0&0&1\\0&0&0&0&0\end{bmatrix}
+\]
+
+\textbf{Start matrix $Y$}
+\[
+Y_{ij}=\begin{cases}1 & \text{surgery } i \text{ starts at slot } j\\ 0 & \text{otherwise}\end{cases}
+\qquad
+Y=\begin{bmatrix}1&0&0&0&0\\0&0&1&0&0\\0&0&0&0&1\\0&0&0&0&0\end{bmatrix}
+\]
+A surgery may occupy several slots in $X$, but starts at most once in $Y$. An all-zero row means it is
+not scheduled. The displayed $X$ and $Y$ are the optimal schedule of the example (Section~\ref{sec:example}).
+The reported start slot of surgery $i$ is $\sum_j j\,Y_{ij}$ (0 if not scheduled).
+
+%--------------------------------------------------------------------------
+\section{Operational constraints}
+
+Unless stated otherwise, $i=1,\dots,N$ and $j=1,\dots,T$.
+
+\cons{C1. Single allocation} --- At most one surgery occupies each slot; unused slots are permitted.
+\[ \boxed{\textstyle\sum_{i=1}^{N} X_{ij} \le 1 \quad \forall j} \]
+
+\cons{C2. Patient readiness} --- A surgery cannot occupy any slot before its patient is ready.
+\[ \boxed{X_{ij} \le R_{ij} \quad \forall i,j} \]
+
+\cons{C3. Non-preemptive execution} --- If surgery $i$ starts at $j$, all $d_i$ consecutive slots must be occupied.
+\[ \boxed{\textstyle\sum_{k=j}^{j+d_i-1} X_{ik} \ge d_i\,Y_{ij} \quad \forall i,\; j=1,\dots,T-d_i+1} \]
+
+\cons{C4. Single start} --- A surgery is scheduled at most once.
+\[ \boxed{\textstyle\sum_{j=1}^{T} Y_{ij} \le 1 \quad \forall i} \]
+
+\cons{C5. Surgery duration} --- A scheduled surgery occupies exactly $d_i$ slots; an unscheduled surgery occupies none.
+\[ \boxed{\textstyle\sum_{j=1}^{T} X_{ij} = d_i \sum_{j=1}^{T} Y_{ij} \quad \forall i} \]
+
+\cons{C6. Surgeon fatigue} --- Every four consecutive slots must include at least one rest slot
+(at most 3 busy slots in any 4 consecutive slots). For $T=5$ the windows are slots 1--4 and 2--5.
+\[ \boxed{\textstyle\sum_{j=t}^{t+3}\sum_{i=1}^{N} X_{ij} \le 3 \quad t=1,\dots,T-3} \]
+
+\changed{C7. Shiftability --- UPDATED.}{A fixed surgery may only start at its fixed slot $f_i$, but it is
+no longer forced to be scheduled.
+\[ \boxed{Y_{ij} \le 1 - b_i + S_{ij} \quad \forall i,j} \]
+If $b_i=0$ the right-hand side is at least 1, so nothing is restricted. If $b_i=1$ the right-hand side
+is $S_{ij}$: every start other than $f_i$ is forbidden ($Y_{ij}=0$ for $j\ne f_i$), while
+$Y_{i f_i}$ may be 0 (postponed) or 1 (scheduled at $f_i$). Together with C4 this is exactly the brief's
+rule ``if $f>0$ and the surgery is scheduled, it must start at slot $f$''.\\[0.3em]
+\old{$Y_{ij}\ge S_{ij}\ \forall i,j$ (the fixed surgery had to start at $f_i$).}}
+
+\changed{C8. Hard deadline --- REMOVED.}{Deadlines are soft in Milestone 2, so this constraint is deleted.
+Finishing late is allowed and is measured by DELAY (Section~\ref{sec:measures}). We keep the number C8
+(marked as removed) so the other constraint numbers stay the same as in Milestone 1.\\[0.3em]
+\old{$X_{ij}=0\ \forall i,\ j>D_i$.}}
+
+\cons{C9. Valid starts} --- A surgery must have enough remaining slots to finish within the day.
+\[ \boxed{Y_{ij} = 0 \quad \forall i,\; j > T-d_i+1} \]
+
+\cons{C10. Binary domains} --- Both decision matrices are binary.
+\[ \boxed{X_{ij},\, Y_{ij} \in \{0,1\} \quad \forall i,j} \]
+
+%--------------------------------------------------------------------------
+\section{Performance measures}\label{sec:measures}
+
+These three quantities are printed in every report. All three are linear in $Y$.
+\[
+\text{PRIORITY } P=\sum_{i=1}^{N}\sum_{j=1}^{T} p_i\,Y_{ij},
+\qquad
+\text{COMPLETED } N_c=\sum_{i=1}^{N}\sum_{j=1}^{T} Y_{ij}
+\]
+The priority of a surgery is counted once, regardless of its duration, and each scheduled surgery
+counts one towards COMPLETED.
+
+\changed{NEW: DELAY.}{%
+\[ \boxed{\text{DELAY}=\sum_{i=1}^{N}\sum_{j=1}^{T}\delta_{ij}\,Y_{ij}
+  =\sum_{i \text{ scheduled}} \max\bigl(0,\ \text{start}_i+d_i-1-D_i\bigr)} \]
+the total number of slots by which scheduled surgeries finish after their deadlines (postponed surgeries add 0).
+Check against the brief's Sample~1 report for T1 (A at 4, B at 2, C at 1): A ends in slot 5, $3$ slots late;
+B ends in slot 2, $1$ slot late; C is on time; DELAY $=3+1+0=4$, as in the sample.
+DELAY is \emph{reported only}: it is not one of our two objectives.}
+
+%--------------------------------------------------------------------------
+\section{Objective functions and combining method}
+
+We use exactly two of the three objectives: \textbf{P (maximize priority) then N (maximize completed surgeries)}.
+
+\textbf{Objective 1: Maximize completed surgery priority}
+\[ \boxed{\max Z_1 = \textstyle\sum_{i=1}^{N}\sum_{j=1}^{T} p_i\,Y_{ij}} \]
+
+\textbf{Objective 2: Maximize completed surgeries}
+\[ \boxed{\max Z_2 = \textstyle\sum_{i=1}^{N}\sum_{j=1}^{T} Y_{ij}} \]
+
+\changed{UPDATED: combining method = weighted sum.}{%
+The two objectives are combined into one by a \textbf{weighted sum}:
+\[ \boxed{\max Z = w_1 Z_1 + w_2 Z_2, \qquad w_1,\, w_2 \ge 0} \]
+$w_1$ applies to the first objective of our pair (P) and $w_2$ to the second (N). The weights are inputs
+of the model (\texttt{python model\_pulp.py T1 w1 w2}), and the printed Z is the value of this weighted sum.
+The four official runs use $(w_1,w_2) = (1,0),\ (0,1),\ (0.8,0.2),\ (0.2,0.8)$.
+In Milestone 1 we required $w_1,w_2>0$; zero weights are now allowed so that Run~1 optimizes P alone and
+Run~2 optimizes N alone.
+\begin{itemize}\setlength\itemsep{0.1em}
+  \item With $w_1,w_2>0$, every optimal schedule is Pareto-optimal for (P, N).
+  \item With one weight equal to 0, only the other objective is optimized, so several schedules can tie;
+        the solver returns one of them.
+  \item Because DELAY is not in $Z$, schedules with the same $Z$ can have different DELAY values.
+\end{itemize}}
+
+The combined objective and constraints C1--C7, C9, C10 form a \textbf{binary integer linear program (BILP)}
+with $2NT$ binary variables. All products involve known parameters and decision variables, never two decision variables.
+
+\changed{UPDATED: feasibility note.}{The model is now \textbf{always feasible}: leaving every surgery
+unscheduled ($X=Y=0$) satisfies all constraints, because deadlines are soft and fixed surgeries are optional.
+If a fixed start conflicts with readiness ($f_i<r_i$), with the end of the day ($f_i>T-d_i+1$) or with another
+fixed surgery, the conflicting surgery is simply left unscheduled. In Milestone 1 such conflicts made the model infeasible.}
+
+%--------------------------------------------------------------------------
+\section{Worked example: resulting schedule}\label{sec:example}
+
+For the four-surgery example, the optimal schedule is the same as in Milestone 1:
+\begin{center}
+\begin{tabular}{c|ccccc}
+\toprule
+Slot & 1 & 2 & 3 & 4 & 5\\
+\midrule
+Time & 07--09 & 09--11 & 11--13 & 13--15 & 15--17\\
+Allocation & S1 & S1 & S2 & {\color{teal}Rest} & S3\\
+Occupancy & 1 & 1 & 1 & 0 & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tabular}{l p{12.5cm}}
+\toprule
+Check & Result\\
+\midrule
+Readiness & All scheduled cases start at or after $r_i$.\\
+Duration & S1 occupies two consecutive slots; S2 and S3 occupy one each.\\
+Fatigue & Window 1--4 has three occupied slots; window 2--5 also has three.\\
+Shiftability & S2 starts at slot 3 as required.\\
+Delay & Completion slots are 2, 3 and 5, all within their deadlines, so DELAY $=0$.\\
+Objectives & $Z_1 = 5+4+3 = 12$, $Z_2 = 3$; $Z = 12w_1 + 3w_2$.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Optimality:} the fatigue rule allows at most four occupied slots. All four cases would need five,
+so at most three cases can be completed. The three highest priorities sum to 12, and this schedule reaches both
+bounds, so it is optimal for any weights $w_1,w_2\ge0$. Surgery 4 is postponed. Our code reproduces this
+schedule (notebooks, Section 2).
+
+\changed{NEW: the official test case T1.}{All three surgeries need $2+1+1=4$ slots, the daily maximum
+allowed by the fatigue rule, so the best possible values are $P=5+1+2=8$ and $N_c=3$, and every run reaches them.
+One optimal schedule is C in slot 1, A in slots 3--4 and B in slot 5 (slot 2 rest), with DELAY $=2+4+0=6$.
+The brief's sample (C 1, B 2, A 4--5) has the same $P$ and $N_c$ and DELAY 4. Both are optimal for our pair,
+because DELAY is not in the objective.}
+
+%--------------------------------------------------------------------------
+\section{Summary of changes since Milestone 1}\label{sec:summary}
+
+\begin{center}
+\begin{tabular}{l p{4.6cm} p{7.2cm}}
+\toprule
+Item & Milestone 1 & Milestone 2\\
+\midrule
+Deadline $D_i$ & hard completion limit & \chg{UPDATED} soft target; lateness reported as DELAY\\
+Fixed start & $b_i$ flag, case must be performed & \chg{UPDATED} $f_i=0$ means none; $b_i=[f_i>0]$; case may be postponed\\
+C7 & $Y_{ij}\ge S_{ij}$ & \chg{UPDATED} $Y_{ij}\le 1-b_i+S_{ij}$\\
+C8 & $X_{ij}=0,\ j>D_i$ & \chg{REMOVED}\\
+$\delta_{ij}$, DELAY & -- & \chg{NEW} lateness matrix and DELAY measure (reported only)\\
+Objective pair & priority and count & unchanged: \textbf{P then N}\\
+Combining method & weighted sum, $w_1,w_2>0$ & \chg{UPDATED} weighted sum, $w_1,w_2\ge0$, weights given as inputs\\
+Feasibility & infeasible on fixed-case conflicts & \chg{UPDATED} always feasible (empty schedule is allowed)\\
+C1--C6, C9, C10 & & unchanged\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}

@@ -8,7 +8,7 @@ Team: Abdelrahman Elabyad (58-4464), Amr Azouz (58-21006).
 - Results.pdf, including the Section 5 T1 table and the stated pair "Pair: P then N".
 
 ## Decisions already confirmed by the team (do not change without asking)
-- **Language:** Python. The brief lists only MATLAB/GAMS; the team is checking with the TA that Python is accepted.
+- **Language:** Python only. The brief lists MATLAB/GAMS, but the team decided on Python; don't add a MATLAB/GAMS version.
 - **Two versions:** `model_pulp.py` (main) and `model_pyomo.py` (Pyomo + HiGHS via `highspy`). Both must keep the same CLI and report.
 - **Objective pair "P then N":** Z = w1·Priority + w2·Completed. Exactly two objectives in the official runs.
 - **Deadlines are soft:** the old hard-deadline C8 was removed. DELAY = Σ max(0, start + d − 1 − D) over scheduled surgeries.
@@ -43,7 +43,12 @@ DELAY and start slots may vary: the ties are expected because delay isn't in the
 - Comments should read like a student explaining the code to a teammate: plain, friendly, explaining *why*.
 - Constraint labels in code match the formulation numbering: C1–C10, with C8 marked REMOVED and C7 marked UPDATED.
 
+## Deliverables
+- `report/Formulation.pdf` and `report/Results.pdf` are built from the `.tex` files next to them (pdflatex, run twice).
+  Formulation is based on our M1 PDF (`Milestone Description/surgical_scheduler_milestone1.pdf`), with changes in yellow boxes.
+  Results numbers come from `model_pulp.py` and the notebooks; if the model changes, update both PDFs.
+- Language is settled: Python (team decision), no MATLAB/GAMS version.
+- Dependencies live in `.venv` (`.venv/Scripts/python`).
+
 ## Still open (not done yet)
-- Formulation.pdf with the changes highlighted (C7 updated, C8 removed, DELAY definition, combining method = weighted sum).
-- Results.pdf: the T1 table (from `results/T1_pulp.md`), the pair line, and the discussion based on the notebooks.
-- The TA's answer on Python vs MATLAB/GAMS.
+- Upload the PDFs and code to the Google Drive folder, share it as "can edit", and email the link to the TA.
